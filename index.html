@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-color-scheme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OS Oral Mastery — منصة حفظ وامتحان نظم التشغيل التفاعلية</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="ambient-backdrop" id="ambientBackdrop" data-pattern="layers" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="topbar-brand">
+      <div class="brand-emblem" id="brandEmblem">OS</div>
+      <div class="brand-copy">
+        <h1>OS Oral Exam Studio <span class="sub-pill">21 سؤال شفوي</span></h1>
+        <p id="activeChapterBanner">CH.01 · نظرة عامة على نظام الحاسب</p>
+      </div>
+    </div>
+
+    <div class="topbar-stats" aria-label="إحصائيات الإتقان">
+      <div class="stat-chip stat-mastered" title="الأسئلة التي أتقنتها في الاختبار">
+        <span class="stat-dot"></span>
+        <span>متقن:</span>
+        <strong id="masteredCount">0 / 21</strong>
+      </div>
+      <div class="stat-chip stat-streak" title="سلسلة الإجابات الصحيحة المتتالية">
+        <span>🔥 السلسلة:</span>
+        <strong id="streakCount">0</strong>
+      </div>
+      <button type="button" class="icon-btn" id="openExamModalBtn" title="بدء امتحان شامل (اختر + مقالي)">
+        <span>🎯 امتحان شامل</span>
+      </button>
+      <button type="button" class="icon-btn theme-toggle-btn" id="colorSchemeBtn" aria-label="تبديل الإضاءة" title="تبديل الوضع الليلي / النهاري">
+        <span id="colorSchemeIcon">☀️</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <!-- Sidebar Navigator -->
+    <aside class="navigator-panel" id="navigatorPanel" aria-label="خريطة الأسئلة">
+      <div class="nav-header">
+        <div class="nav-progress-wrap">
+          <div class="nav-progress-labels">
+            <span>نسبة حفظ المنهج</span>
+            <strong id="masteryPercent">0%</strong>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="masteryProgressBar">
+            <div class="progress-fill" id="masteryFill"></div>
+          </div>
+        </div>
+
+        <div class="filter-pills" role="tablist" aria-label="تصفية الأسئلة">
+          <button type="button" class="filter-pill is-active" data-filter="all">الكل (21)</button>
+          <button type="button" class="filter-pill" data-filter="unmastered">للمراجعة</button>
+          <button type="button" class="filter-pill" data-filter="mastered">متقن ✓</button>
+        </div>
+      </div>
+
+      <div class="chapters-list" id="chaptersList"></div>
+
+      <div class="nav-footer">
+        <button type="button" class="ghost-btn" id="resetProgressBtn">إعادة ضبط التقدم</button>
+      </div>
+    </aside>
+
+    <!-- Main Interactive Stage -->
+    <main class="stage-panel" id="stagePanel">
+      <!-- Mode Switcher Bar: Designed around the 4-stage Active Recall method -->
+      <nav class="mode-switcher" aria-label="طريقة المذاكرة والاختبار">
+        <button type="button" class="mode-tab is-active" data-mode="study">
+          <span class="mode-step">1</span>
+          <span class="mode-text">
+            <strong>احفظ بذكاء</strong>
+            <small>شرح + شفرة حفظ + نطق</small>
+          </span>
+        </button>
+        <button type="button" class="mode-tab" data-mode="cloze">
+          <span class="mode-step">2</span>
+          <span class="mode-text">
+            <strong>تركيب الحل</strong>
+            <small>تثبيت الكلمات المفتاحية</small>
+          </span>
+        </button>
+        <button type="button" class="mode-tab" data-mode="mcq">
+          <span class="mode-step">3</span>
+          <span class="mode-text">
+            <strong>امتحان اختر</strong>
+            <small>مباشر + أسئلة فخاخ</small>
+          </span>
+        </button>
+        <button type="button" class="mode-tab" data-mode="essay">
+          <span class="mode-step">4</span>
+          <span class="mode-text">
+            <strong>امتحان مقالي</strong>
+            <small>تسميع بالكتابة أو الصوت</small>
+          </span>
+        </button>
+      </nav>
+
+      <!-- Exam Banner (shown only during Full Mixed Exam mode) -->
+      <div class="exam-live-bar hidden" id="examLiveBar">
+        <div class="exam-live-info">
+          <span class="exam-badge">🎯 محاكي الامتحان الشامل</span>
+          <span id="examStepCounter">سؤال 1 من 21</span>
+          <span class="exam-score-pill" id="examLiveScore">الدرجة: 0</span>
+        </div>
+        <button type="button" class="ghost-btn sm-btn" id="exitExamBtn">إنهاء وعرض النتيجة</button>
+      </div>
+
+      <!-- Dynamic Question Workspace -->
+      <div class="question-grid" id="questionGrid">
+        <!-- Left/Primary Column: Question Header + Active Mode Content -->
+        <section class="workbench-card" aria-live="polite">
+          <div class="q-meta-row">
+            <div class="q-badges">
+              <span class="q-code-badge" id="qCodeBadge">Q01</span>
+              <span class="q-topic-badge" id="qTopicBadge">هرم النظام (4 طبقات)</span>
+              <span class="q-count-badge" id="qPointsCountBadge">4 نقاط مطلوبة</span>
+            </div>
+            <div class="q-quick-actions">
+              <button type="button" class="mini-action-btn" id="speakQuestionBtn" title="سماع نطق السؤال بالإنجليزية">
+                🔊 نطق السؤال
+              </button>
+              <button type="button" class="mini-action-btn" id="toggleMasteredBtn" title="تحديد كمتقن أو يحتاج مراجعة">
+                ☆ تثبيت الإتقان
+              </button>
+            </div>
+          </div>
+
+          <div class="q-heading-block">
+            <h2 class="q-title-en" id="qTitleEn" dir="ltr">What are the main components of a computer system?</h2>
+            <p class="q-title-ar" id="qTitleAr">ما هي المكونات الرئيسية لنظام الحاسب؟</p>
+          </div>
+
+          <!-- Dynamic Mode Container -->
+          <div id="modeContentArea" class="mode-content-area"></div>
+
+          <!-- Bottom Navigation -->
+          <div class="workbench-footer">
+            <button type="button" class="nav-step-btn" id="prevQuestionBtn">
+              <span>→ السؤال السابق</span>
+            </button>
+            <button type="button" class="primary-flow-btn" id="nextStageActionBtn">
+              <span>الخطوة التالية للتثبيت ←</span>
+            </button>
+            <button type="button" class="nav-step-btn" id="nextQuestionBtn">
+              <span>السؤال التالي ←</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Right/Secondary Column: Adaptive Visual Memory Anchor -->
+        <aside class="visual-anchor-card" aria-label="الخريطة البصرية للسؤال">
+          <div class="visual-card-head">
+            <div>
+              <span class="visual-eyebrow">الربط البصري للذاكرة</span>
+              <h3 id="schematicTitle" dir="ltr">4-Layer Computer Stack</h3>
+            </div>
+            <button type="button" class="mini-action-btn" id="toggleDiagramMaskBtn">
+              👁️ إخفاء/إظهار
+            </button>
+          </div>
+
+          <div class="schematic-stage" id="schematicStage" dir="ltr"></div>
+
+          <div class="mnemonic-vault" id="mnemonicVault">
+            <div class="mnemonic-head">
+              <span>🧠 شفرة الحفظ السريع (Mnemonic)</span>
+              <code id="mnemonicCode" dir="ltr">H · O · A · U</code>
+            </div>
+            <p id="mnemonicTip"></p>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <!-- Full Mixed Exam Config & Results Modal -->
+  <div class="modal-backdrop hidden" id="examModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="examModalTitle">
+    <div class="modal-card" id="examModalContent"></div>
+  </div>
+
+  <script src="questions-data.js"></script>
+  <script src="diagrams.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
